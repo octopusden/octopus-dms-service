@@ -36,6 +36,15 @@ public interface DMSService {
             boolean dryRun
     );
 
+    /**
+     * Whether DMS lists {@code componentVersion} as published. The version is matched as given, against the
+     * release versions DMS stores; a version DMS does not list yet is not published.
+     */
+    boolean isPublished(
+            DmsServiceUploadingClient dmsServiceClient,
+            ComponentVersion componentVersion
+    );
+
     void publish(
             Log log,
             DmsServiceUploadingClient dmsServiceClient,

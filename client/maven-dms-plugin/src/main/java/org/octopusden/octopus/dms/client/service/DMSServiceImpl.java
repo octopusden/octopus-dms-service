@@ -17,6 +17,7 @@ import org.octopusden.octopus.dms.client.RuntimeMojoExecutionException;
 import org.octopusden.octopus.dms.client.common.dto.ArtifactCoordinatesDTO;
 import org.octopusden.octopus.dms.client.common.dto.ArtifactDTO;
 import org.octopusden.octopus.dms.client.common.dto.ArtifactType;
+import org.octopusden.octopus.dms.client.common.dto.ComponentVersionsDTO;
 import org.octopusden.octopus.dms.client.common.dto.RepositoryType;
 import org.octopusden.octopus.dms.client.common.dto.ValidationPropertiesDTO;
 import org.octopusden.octopus.dms.client.util.Utils;
@@ -130,6 +131,21 @@ public class DMSServiceImpl implements DMSService {
             }
             log.info(String.format("Uploaded %s artifact '%s' for component '%s' version '%s'", type.value(), coordinates.toPath(), componentVersion.getComponentName(), componentVersion.getVersion()));
         }
+    }
+
+    @Override
+    public boolean isPublished(
+            DmsServiceUploadingClient dmsServiceClient,
+            ComponentVersion componentVersion
+    ) {
+        final ComponentVersionsDTO versions;
+        try {
+            versions = dmsServiceClient.getComponentVersions(componentVersion.getComponentName(), "", true);
+        } catch (Exception e) {
+            throw new RuntimeMojoExecutionException(String.format("Failed to read whether component '%s' version '%s' is published", componentVersion.getComponentName(), componentVersion.getVersion()), e);
+        }
+        return versions.getVersions().stream()
+                .anyMatch(v -> v.getVersion().equals(componentVersion.getVersion()) && v.getPublished());
     }
 
     @Override
