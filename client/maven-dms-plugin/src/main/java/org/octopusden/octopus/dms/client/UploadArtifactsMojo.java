@@ -9,12 +9,19 @@ import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugin.logging.Log;
 import org.apache.maven.plugins.annotations.Mojo;
+import org.apache.maven.plugins.annotations.Parameter;
 
 @Mojo(name = "upload-artifacts", requiresProject = false)
 public class UploadArtifactsMojo extends AbstractArtifactCoordinatesMojo {
     private final ArtifactService artifactService;
     private final DMSService dmsService;
 
+    /**
+     * Upload nothing when DMS already lists the version as published, for artifacts that must keep what the
+     * first release delivered. Without it, DMS itself decides per artifact type on a published version.
+     */
+    @Parameter(property = "skipIfPublished", defaultValue = "false")
+    protected boolean skipIfPublished;
 
     @Inject
     public UploadArtifactsMojo(ArtifactService artifactService, DMSService dmsService) {
@@ -36,6 +43,10 @@ public class UploadArtifactsMojo extends AbstractArtifactCoordinatesMojo {
         }
         validateCredentials();
         final DmsServiceUploadingClient dmsServiceClient = getDmsServiceClient();
+        if (skipIfPublished && dmsService.isPublished(dmsServiceClient, ComponentVersion.create(component, version))) {
+            log.warn(String.format("Component '%s' version '%s' is already published. Do nothing", component, version));
+            return;
+        }
         artifactService.processArtifacts(log,
                 dmsServiceClient.getConfiguration().getMavenGroupPrefix(),
                 component, version,
